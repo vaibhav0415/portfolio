@@ -2,6 +2,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { Label } from "./Label";
+import { useFixedSize } from "./useFixedSize";
 import { connection, edges, findNode, nodes, poseAt, shapeRadius, type NodeShape, type SystemNode } from "./layout";
 
 interface Colors {
@@ -39,7 +40,7 @@ function Node({ node, colors }: { node: SystemNode; colors: Colors }) {
 
 /** The line between two nodes, with a packet travelling along it. */
 function Connection({ from, to, colors, offset }: { from: string; to: string; colors: Colors; offset: number }) {
-  const packet = useRef<THREE.Group>(null);
+  const packet = useFixedSize<THREE.Group>();
   const [start, end] = useMemo(() => {
     const [a, b] = connection(findNode(from), findNode(to));
     return [new THREE.Vector3(...a), new THREE.Vector3(...b)];

@@ -20,6 +20,10 @@ describe("system diagram", () => {
     expect(poseAt(2)).toEqual(poseAt(1));
   });
 
+  it("never zooms far enough to push shapes off screen", () => {
+    for (let step = 0; step <= 100; step++) expect(poseAt(step / 100).spread).toBeLessThanOrEqual(1.3);
+  });
+
   it("changes smoothly while scrolling", () => {
     for (let step = 1; step <= 100; step++) {
       const change = Math.abs(poseAt(step / 100).rotationY - poseAt((step - 1) / 100).rotationY);

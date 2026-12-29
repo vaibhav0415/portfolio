@@ -58,10 +58,10 @@ export interface Pose {
 
 const keyframes: Pose[] = [
   { rotationY: -0.3, rotationX: 0.1, spread: 1 },
-  { rotationY: 0.9, rotationX: 0.35, spread: 1.5 },
-  { rotationY: 2.4, rotationX: -0.15, spread: 1.2 },
-  { rotationY: 3.8, rotationX: 0.5, spread: 1.7 },
-  { rotationY: Math.PI * 2 - 0.3, rotationX: 0.1, spread: 1 },
+  { rotationY: 0.7, rotationX: 0.3, spread: 1.25 },
+  { rotationY: -0.55, rotationX: -0.15, spread: 1.1 },
+  { rotationY: 0.8, rotationX: 0.35, spread: 1.3 },
+  { rotationY: -0.3, rotationX: 0.1, spread: 1 },
 ];
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
