@@ -2,7 +2,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { Label } from "./Label";
-import { connection, edges, findNode, fitScale, nodes, poseAt, shapeRadius, type NodeShape, type SystemNode } from "./layout";
+import { connection, edges, findNode, nodes, poseAt, shapeRadius, type NodeShape, type SystemNode } from "./layout";
 
 interface Colors {
   line: string;
@@ -11,11 +11,11 @@ interface Colors {
 }
 
 const geometries: Record<NodeShape, () => THREE.BufferGeometry> = {
-  screen: () => new THREE.BoxGeometry(1.1, 0.75, 0.12),
-  gateway: () => new THREE.OctahedronGeometry(0.5),
-  function: () => new THREE.IcosahedronGeometry(0.55),
-  database: () => new THREE.CylinderGeometry(0.45, 0.45, 0.75, 14, 3),
-  queue: () => new THREE.TorusGeometry(0.4, 0.13, 8, 20),
+  screen: () => new THREE.BoxGeometry(1.3, 0.9, 0.12),
+  gateway: () => new THREE.OctahedronGeometry(0.6),
+  function: () => new THREE.IcosahedronGeometry(0.65),
+  database: () => new THREE.CylinderGeometry(0.55, 0.55, 0.9, 14, 3),
+  queue: () => new THREE.TorusGeometry(0.45, 0.16, 8, 20),
 };
 
 function Node({ node, colors }: { node: SystemNode; colors: Colors }) {
@@ -40,9 +40,8 @@ function Node({ node, colors }: { node: SystemNode; colors: Colors }) {
 /** The line between two nodes, with a packet travelling along it. */
 function Connection({ from, to, colors, offset }: { from: string; to: string; colors: Colors; offset: number }) {
   const packet = useRef<THREE.Group>(null);
-  // Built at spread 1; the parent stretches it together with the node positions.
   const [start, end] = useMemo(() => {
-    const [a, b] = connection(findNode(from), findNode(to), 1);
+    const [a, b] = connection(findNode(from), findNode(to));
     return [new THREE.Vector3(...a), new THREE.Vector3(...b)];
   }, [from, to]);
   const path = useMemo(() => new THREE.BufferGeometry().setFromPoints([start, end]), [start, end]);
@@ -71,13 +70,10 @@ function Connection({ from, to, colors, offset }: { from: string; to: string; co
   );
 }
 
-/** Rotates and pulls apart the diagram as the page scrolls. */
+/** Rotates and enlarges the diagram as the page scrolls. */
 function System({ colors, still }: { colors: Colors; still: boolean }) {
   const group = useRef<THREE.Group>(null);
-  const parts = useRef<(THREE.Group | null)[]>([]);
-  const links = useRef<THREE.Group>(null);
-  const spread = useRef(1);
-  const scale = useThree((state) => fitScale(state.viewport.width, state.viewport.height));
+  const wide = useThree((state) => state.size.width >= 1024);
   const invalidate = useThree((state) => state.invalidate);
 
   // With reduced motion nothing loops, so draw again when the theme changes.
@@ -91,31 +87,21 @@ function System({ colors, still }: { colors: Colors; still: boolean }) {
     const ease = 1 - Math.exp(-4 * delta);
     target.rotation.y += (pose.rotationY - target.rotation.y) * ease;
     target.rotation.x += (pose.rotationX - target.rotation.x) * ease;
-    spread.current += (pose.spread - spread.current) * ease;
-    // Parts move apart but keep their size.
-    parts.current.forEach((part, index) => part?.position.set(...nodes[index].position).multiplyScalar(spread.current));
-    links.current?.scale.setScalar(spread.current);
+    const scale = target.scale.x + ((wide ? 1 : 0.7) * pose.spread - target.scale.x) * ease;
+    target.scale.setScalar(scale);
   });
 
   return (
-    <group scale={scale}>
-      <group ref={group} rotation={[0.1, -0.25, 0]}>
-        {nodes.map((node, index) => (
-          <group
-            key={node.id}
-            ref={(part) => {
-              parts.current[index] = part;
-            }}
-            position={node.position}
-          >
+    <group position={[wide ? 2.6 : 0, 0, 0]}>
+      <group ref={group} rotation={[0.1, -0.3, 0]} scale={wide ? 1 : 0.7}>
+        {nodes.map((node) => (
+          <group key={node.id} position={node.position}>
             <Node node={node} colors={colors} />
           </group>
         ))}
-        <group ref={links}>
-          {edges.map(([from, to], index) => (
-            <Connection key={`${from}-${to}`} from={from} to={to} colors={colors} offset={index / edges.length} />
-          ))}
-        </group>
+        {edges.map(([from, to], index) => (
+          <Connection key={`${from}-${to}`} from={from} to={to} colors={colors} offset={index / edges.length} />
+        ))}
       </group>
     </group>
   );

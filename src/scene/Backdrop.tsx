@@ -21,7 +21,7 @@ export function Backdrop({ dark }: { dark: boolean }) {
   if (!supportsWebGL()) return null;
 
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 opacity-25 lg:top-16 lg:left-[57%] lg:opacity-100">
+    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 opacity-35 lg:opacity-90">
       <Silent>
         <Suspense fallback={null}>
           <BlueprintScene dark={dark} still={prefersReducedMotion()} />
