@@ -7,6 +7,7 @@ import { certifications, profile, skillGroups, timeline } from "./data/profile";
 import { projects } from "./data/projects";
 import { useTheme } from "./hooks/useTheme";
 import { Backdrop } from "./scene/Backdrop";
+import { prefersReducedMotion, supportsWebGL } from "./scene/support";
 
 const links = ["about", "skills", "projects", "experience", "certifications", "contact"];
 const button = "rounded-sm border border-border px-5 py-3 font-medium hover:border-accent";
@@ -54,7 +55,10 @@ export default function App() {
                 <ExternalLink href={profile.resumeUrl} className={button}>Résumé ↗</ExternalLink>
               )}
             </div>
-            <p className="font-mono text-xs text-muted">Fig. 0: client → API gateway → function → database. Scroll to inspect.</p>
+            <p className="font-mono text-xs text-muted">Fig. 0: client → API gateway → function → database.
+              {/* Only invite scrolling when there is a drawing that moves. */}
+              {supportsWebGL() && !prefersReducedMotion() && " Scroll to inspect."}
+            </p>
           </div>
         </section>
 

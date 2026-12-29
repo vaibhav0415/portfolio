@@ -5,8 +5,6 @@ export interface Project {
   tech: string[];
   codeUrl: string;
   demoUrl?: string;
-  /** Path inside /public, for example "/projects/taskflow.png". */
-  image?: string;
 }
 
 export interface Profile {
@@ -15,18 +13,15 @@ export interface Profile {
   tagline: string;
   about: string[];
   email: string;
-  /** Image URL or path inside /public. Initials are shown until this is set. */
+  /** Image URL or path inside /public. Hidden until this is set. */
   photo?: string;
   /** Shareable link. The résumé button is hidden until this is set. */
   resumeUrl?: string;
   links: { label: string; url: string }[];
 }
 
-export type SkillIconName = "code" | "layout" | "server" | "database" | "tools";
-
 export interface SkillGroup {
   title: string;
-  icon: SkillIconName;
   skills: string[];
 }
 

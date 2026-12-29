@@ -4,6 +4,8 @@
 
 /* Drafting paper with blue ink. */
 :root {
+  /* Scrollbars and other browser controls follow the theme. */
+  color-scheme: light;
   --background: #f4f7fb;
   --surface: #ffffff;
   --foreground: #0f2137;
@@ -15,6 +17,7 @@
 
 /* Classic blueprint. */
 .dark {
+  color-scheme: dark;
   --background: #081a2e;
   --surface: #0d2440;
   --foreground: #e8f1fb;
