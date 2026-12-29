@@ -1,43 +1,50 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { edges, nodePosition, nodes, poseAt, type NodeShape } from "./layout";
+import { Label } from "./Label";
+import { connection, edges, findNode, fitScale, nodes, poseAt, shapeRadius, type NodeShape, type SystemNode } from "./layout";
 
 interface Colors {
   line: string;
   packet: string;
+  label: string;
 }
 
 const geometries: Record<NodeShape, () => THREE.BufferGeometry> = {
-  screen: () => new THREE.BoxGeometry(1.3, 0.9, 0.12),
-  gateway: () => new THREE.OctahedronGeometry(0.6),
-  function: () => new THREE.IcosahedronGeometry(0.65),
-  database: () => new THREE.CylinderGeometry(0.55, 0.55, 0.9, 14, 3),
-  queue: () => new THREE.TorusGeometry(0.45, 0.16, 8, 20),
+  screen: () => new THREE.BoxGeometry(1.1, 0.75, 0.12),
+  gateway: () => new THREE.OctahedronGeometry(0.5),
+  function: () => new THREE.IcosahedronGeometry(0.55),
+  database: () => new THREE.CylinderGeometry(0.45, 0.45, 0.75, 14, 3),
+  queue: () => new THREE.TorusGeometry(0.4, 0.13, 8, 20),
 };
 
-function Wireframe({ shape, color }: { shape: NodeShape; color: string }) {
+function Node({ node, colors }: { node: SystemNode; colors: Colors }) {
   const lines = useMemo(() => {
-    const solid = geometries[shape]();
+    const solid = geometries[node.shape]();
     const outline = new THREE.EdgesGeometry(solid);
     solid.dispose();
     return outline;
-  }, [shape]);
+  }, [node.shape]);
   useEffect(() => () => lines.dispose(), [lines]);
 
   return (
-    <lineSegments geometry={lines}>
-      <lineBasicMaterial color={color} transparent opacity={0.9} />
-    </lineSegments>
+    <>
+      <lineSegments geometry={lines}>
+        <lineBasicMaterial color={colors.line} />
+      </lineSegments>
+      <Label text={node.label} color={colors.label} y={-shapeRadius[node.shape] - 0.25} />
+    </>
   );
 }
 
+/** The line between two nodes, with a packet travelling along it. */
 function Connection({ from, to, colors, offset }: { from: string; to: string; colors: Colors; offset: number }) {
-  const packet = useRef<THREE.Mesh>(null);
-  const [start, end] = useMemo(
-    () => [new THREE.Vector3(...nodePosition(from)), new THREE.Vector3(...nodePosition(to))],
-    [from, to],
-  );
+  const packet = useRef<THREE.Group>(null);
+  // Built at spread 1; the parent stretches it together with the node positions.
+  const [start, end] = useMemo(() => {
+    const [a, b] = connection(findNode(from), findNode(to), 1);
+    return [new THREE.Vector3(...a), new THREE.Vector3(...b)];
+  }, [from, to]);
   const path = useMemo(() => new THREE.BufferGeometry().setFromPoints([start, end]), [start, end]);
   useEffect(() => () => path.dispose(), [path]);
 
@@ -48,12 +55,18 @@ function Connection({ from, to, colors, offset }: { from: string; to: string; co
   return (
     <>
       <lineSegments geometry={path}>
-        <lineBasicMaterial color={colors.line} transparent opacity={0.35} />
+        <lineBasicMaterial color={colors.line} transparent opacity={0.4} />
       </lineSegments>
-      <mesh ref={packet} position={start}>
-        <sphereGeometry args={[0.07, 10, 10]} />
-        <meshBasicMaterial color={colors.packet} />
-      </mesh>
+      <group ref={packet} position={start}>
+        <mesh>
+          <sphereGeometry args={[0.035, 10, 10]} />
+          <meshBasicMaterial color={colors.packet} />
+        </mesh>
+        <mesh>
+          <sphereGeometry args={[0.09, 12, 12]} />
+          <meshBasicMaterial color={colors.packet} transparent opacity={0.22} depthWrite={false} />
+        </mesh>
+      </group>
     </>
   );
 }
@@ -61,7 +74,10 @@ function Connection({ from, to, colors, offset }: { from: string; to: string; co
 /** Rotates and pulls apart the diagram as the page scrolls. */
 function System({ colors, still }: { colors: Colors; still: boolean }) {
   const group = useRef<THREE.Group>(null);
-  const wide = useThree((state) => state.size.width >= 1024);
+  const parts = useRef<(THREE.Group | null)[]>([]);
+  const links = useRef<THREE.Group>(null);
+  const spread = useRef(1);
+  const scale = useThree((state) => fitScale(state.viewport.width, state.viewport.height));
   const invalidate = useThree((state) => state.invalidate);
 
   // With reduced motion nothing loops, so draw again when the theme changes.
@@ -75,21 +91,31 @@ function System({ colors, still }: { colors: Colors; still: boolean }) {
     const ease = 1 - Math.exp(-4 * delta);
     target.rotation.y += (pose.rotationY - target.rotation.y) * ease;
     target.rotation.x += (pose.rotationX - target.rotation.x) * ease;
-    const scale = target.scale.x + ((wide ? 1 : 0.7) * pose.spread - target.scale.x) * ease;
-    target.scale.setScalar(scale);
+    spread.current += (pose.spread - spread.current) * ease;
+    // Parts move apart but keep their size.
+    parts.current.forEach((part, index) => part?.position.set(...nodes[index].position).multiplyScalar(spread.current));
+    links.current?.scale.setScalar(spread.current);
   });
 
   return (
-    <group position={[wide ? 2.6 : 0, 0, 0]}>
-      <group ref={group} rotation={[0.1, -0.3, 0]} scale={wide ? 1 : 0.7}>
-        {nodes.map((node) => (
-          <group key={node.id} position={node.position}>
-            <Wireframe shape={node.shape} color={colors.line} />
+    <group scale={scale}>
+      <group ref={group} rotation={[0.1, -0.25, 0]}>
+        {nodes.map((node, index) => (
+          <group
+            key={node.id}
+            ref={(part) => {
+              parts.current[index] = part;
+            }}
+            position={node.position}
+          >
+            <Node node={node} colors={colors} />
           </group>
         ))}
-        {edges.map(([from, to], index) => (
-          <Connection key={`${from}-${to}`} from={from} to={to} colors={colors} offset={index / edges.length} />
-        ))}
+        <group ref={links}>
+          {edges.map(([from, to], index) => (
+            <Connection key={`${from}-${to}`} from={from} to={to} colors={colors} offset={index / edges.length} />
+          ))}
+        </group>
       </group>
     </group>
   );
@@ -97,7 +123,10 @@ function System({ colors, still }: { colors: Colors; still: boolean }) {
 
 export default function BlueprintScene({ dark, still }: { dark: boolean; still: boolean }) {
   const colors = useMemo<Colors>(
-    () => (dark ? { line: "#7dd3fc", packet: "#fbbf24" } : { line: "#0b5cad", packet: "#92500a" }),
+    () =>
+      dark
+        ? { line: "#7dd3fc", packet: "#fbbf24", label: "#e8f1fb" }
+        : { line: "#0b5cad", packet: "#b06a12", label: "#0f2137" },
     [dark],
   );
 

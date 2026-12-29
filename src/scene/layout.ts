@@ -4,18 +4,28 @@ export type NodeShape = "screen" | "gateway" | "function" | "database" | "queue"
 
 export interface SystemNode {
   id: string;
+  label: string;
   shape: NodeShape;
   position: Vec3;
 }
 
-/** The request flow drawn behind the page. */
+/** The request flow drawn beside the page. */
 export const nodes: SystemNode[] = [
-  { id: "client", shape: "screen", position: [-3.2, 1.6, 0] },
-  { id: "gateway", shape: "gateway", position: [-1, 0.4, 0.8] },
-  { id: "function", shape: "function", position: [1.2, 1.2, -0.4] },
-  { id: "database", shape: "database", position: [2.8, -0.8, 0.6] },
-  { id: "queue", shape: "queue", position: [0, -1.8, -0.8] },
+  { id: "client", label: "Client", shape: "screen", position: [-2, 1.5, 0] },
+  { id: "gateway", label: "API", shape: "gateway", position: [-0.6, 0.2, 0.6] },
+  { id: "function", label: "Function", shape: "function", position: [1.2, 1.2, -0.4] },
+  { id: "database", label: "Database", shape: "database", position: [1.8, -1.1, 0.4] },
+  { id: "queue", label: "Queue", shape: "queue", position: [-0.7, -1.7, -0.5] },
 ];
+
+/** Roughly how far each shape reaches from its centre. */
+export const shapeRadius: Record<NodeShape, number> = {
+  screen: 0.65,
+  gateway: 0.5,
+  function: 0.55,
+  database: 0.6,
+  queue: 0.55,
+};
 
 export const edges: [from: string, to: string][] = [
   ["client", "gateway"],
@@ -25,10 +35,20 @@ export const edges: [from: string, to: string][] = [
   ["queue", "database"],
 ];
 
-export function nodePosition(id: string): Vec3 {
+export function findNode(id: string): SystemNode {
   const node = nodes.find((candidate) => candidate.id === id);
   if (!node) throw new Error(`Unknown node: ${id}`);
-  return node.position;
+  return node;
+}
+
+/** The part of the line between two nodes that lies outside both shapes. */
+export function connection(from: SystemNode, to: SystemNode, spread: number): [Vec3, Vec3] {
+  const start = from.position.map((value) => value * spread);
+  const end = to.position.map((value) => value * spread);
+  const delta = end.map((value, axis) => value - start[axis]);
+  const length = Math.hypot(...delta);
+  const along = (distance: number) => start.map((value, axis) => value + (delta[axis] * distance) / length) as Vec3;
+  return [along(shapeRadius[from.shape]), along(length - shapeRadius[to.shape])];
 }
 
 export interface Pose {
@@ -38,13 +58,26 @@ export interface Pose {
   spread: number;
 }
 
+// Gentle angles, so the flow stays readable from left to right.
 const keyframes: Pose[] = [
-  { rotationY: -0.3, rotationX: 0.1, spread: 1 },
-  { rotationY: 0.9, rotationX: 0.35, spread: 1.5 },
-  { rotationY: 2.4, rotationX: -0.15, spread: 1.2 },
-  { rotationY: 3.8, rotationX: 0.5, spread: 1.7 },
-  { rotationY: Math.PI * 2 - 0.3, rotationX: 0.1, spread: 1 },
+  { rotationY: -0.25, rotationX: 0.1, spread: 1 },
+  { rotationY: 0.45, rotationX: 0.25, spread: 1.2 },
+  { rotationY: -0.55, rotationX: -0.15, spread: 1.1 },
+  { rotationY: 0.6, rotationX: 0.3, spread: 1.25 },
+  { rotationY: -0.25, rotationX: 0.1, spread: 1 },
 ];
+
+export const maxSpread = Math.max(...keyframes.map((pose) => pose.spread));
+
+/** Radius of a sphere that holds the whole diagram at its most exploded. */
+export const boundingRadius = Math.max(
+  ...nodes.map((node) => Math.hypot(...node.position) * maxSpread + shapeRadius[node.shape]),
+);
+
+/** Scale at which the diagram fits the view at any rotation, with a margin for perspective. */
+export function fitScale(width: number, height: number): number {
+  return (Math.min(width, height) / 2 / boundingRadius) * 0.86;
+}
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
