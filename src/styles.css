@@ -1,0 +1,81 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Drafting paper with blue ink. */
+:root {
+  --background: #f4f7fb;
+  --surface: #ffffff;
+  --foreground: #0f2137;
+  --muted: #46566b;
+  --border: #c5d3e4;
+  --accent: #0b5cad;
+  --highlight: #92500a;
+}
+
+/* Classic blueprint. */
+.dark {
+  --background: #081a2e;
+  --surface: #0d2440;
+  --foreground: #e8f1fb;
+  --muted: #a9bdd6;
+  --border: #24466e;
+  --accent: #7dd3fc;
+  --highlight: #fbbf24;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-highlight: var(--highlight);
+}
+
+body {
+  background-color: var(--background);
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--accent) 9%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--accent) 9%, transparent) 1px, transparent 1px);
+  background-size: 32px 32px;
+  color: var(--foreground);
+  font-family: ui-sans-serif, system-ui, sans-serif;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* A drawing-sheet panel with corner marks. */
+.sheet {
+  position: relative;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+}
+
+.sheet::before,
+.sheet::after {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--accent);
+}
+
+.sheet::before {
+  top: -2px;
+  left: -2px;
+  border-right: 0;
+  border-bottom: 0;
+}
+
+.sheet::after {
+  right: -2px;
+  bottom: -2px;
+  border-left: 0;
+  border-top: 0;
+}
