@@ -31,12 +31,14 @@ tests           unit tests
 - Without WebGL the page still works; with reduced motion the drawing stays still.
 - Dark by default, with a light "drafting paper" theme.
 
-## Deploy on Cloudflare Pages
+## Deploy on Cloudflare Workers
+
+Connect this repository in **Workers & Pages** with these settings. `wrangler.jsonc` tells Cloudflare to serve `dist/`.
 
 | Setting | Value |
 |---|---|
-| Framework preset | React (Vite) |
+| Project name | `portfolio` |
 | Build command | `npm run build` |
-| Build output directory | `dist` |
+| Deploy command | `npx wrangler deploy` |
 
 The Node version is read from `.node-version`. Every push to `main` deploys.
